@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>We’re Not Live Yet · A tabletop domino game</title>
+    <meta name="theme-color" content="#071b1c" />
+    <meta
+      name="description"
+      content="Pull 18 safety gates without tipping a single domino. Then knock down all 328 on live TV. A free single-player game about the last night of a local station."
+    />
+    <link rel="canonical" href="https://nearbycoder.github.io/were-not-live-yet/" />
+    <meta property="og:title" content="We’re Not Live Yet" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:description"
+      content="Every gate you lift gives the next accident a longer way to travel. Play the last domino show on Channel 18."
+    />
+    <meta property="og:url" content="https://nearbycoder.github.io/were-not-live-yet/" />
+    <meta property="og:image" content="https://nearbycoder.github.io/were-not-live-yet/media/social.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="We’re Not Live Yet. A red domino starts to lean as tweezers lift the striped gate guarding a miniature city."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="preload" as="image" href="media/studio.webp" fetchpriority="high" />
+    <link rel="preload" href="fonts/bebas-neue-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="show.css" />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to the game</a>
+    <header class="mast">
+      <nav class="wrap" aria-label="Main">
+        <button
+          type="button"
+          id="ident"
+          data-brand
+          aria-label="Channel 18. Check the signal"
+          aria-haspopup="dialog"
+          title="Check the signal"
+        >
+          Channel 18
+        </button>
+        <div class="mast-links">
+          <a href="#trailer">Trailer</a>
+          <a href="#table">The table</a>
+          <a href="#controls">Controls</a>
+          <a class="repo" href="https://github.com/nearbycoder/were-not-live-yet"
+            >Source<span data-icon="launch"></span
+          ></a>
+        </div>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-art">
+          <img src="media/studio.webp" alt="" fetchpriority="high" width="1672" height="941" />
+        </div>
+        <div class="wrap">
+          <div class="pitch">
+            <h1 id="title" data-wordmark>We’re Not Live Yet</h1>
+            <p>Lift 18 safety gates without tipping a single domino. Then knock down all 328 on live TV.</p>
+            <div class="cta">
+              <a class="hard-button" href="play/"><span data-icon="play"></span>Play now</a>
+              <a class="watch" id="watch" href="#trailer"><span data-icon="film"></span>Watch trailer</a>
+            </div>
+            <div class="hero-meta small-caps">
+              Single player <span aria-hidden="true">✦</span> Free in your browser
+            </div>
+          </div>
+        </div>
+        <div class="grain"></div>
+      </section>
+
+      <section id="trailer" class="show" aria-labelledby="screening">
+        <div class="wrap split">
+          <div class="intro">
+            <div class="eyeline">Channel 18 <span>•</span> Final transmission</div>
+            <h2 id="screening">
+              One last<br />
+              night on air.
+            </h2>
+            <p>
+              For forty years, Vera Bell has put this town on television. Tonight, her crew has built the
+              whole place out of dominoes.
+            </p>
+            <p>
+              They cut the studio phones this morning. When Vera says good night, how will she know if
+              anyone’s still watching?
+            </p>
+            <div class="mic">
+              <button type="button" id="mic" aria-label="Hear Vera Bell" aria-pressed="false">
+                <span class="mic-switch" data-icon="sound"></span>
+                <span id="mic-label">Hear Vera</span>
+                <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </button>
+              <audio id="outtake" preload="none" src="audio/disaster.mp3"></audio>
+              <span id="clip-cc" role="status"></span>
+            </div>
+          </div>
+          <div class="theatre">
+            <div class="receiver">
+              <div class="monitor">
+                <video
+                  id="film"
+                  aria-label="We’re Not Live Yet gameplay trailer"
+                  aria-describedby="synopsis"
+                  width="1920"
+                  height="1080"
+                  playsinline
+                  controls
+                  preload="none"
+                  poster="media/poster.jpg"
+                >
+                  <source src="media/trailer.mp4" type="video/mp4" />
+                  <track src="media/trailer.en.vtt" kind="captions" srclang="en" label="English" default />
+                  <a href="media/trailer.mp4">Watch the trailer</a>
+                </video>
+                <button type="button" id="roll" hidden aria-label="Play gameplay trailer, 48 seconds">
+                  <span data-icon="play"></span>
+                </button>
+              </div>
+              <div class="fascia" aria-hidden="true">
+                <i class="screw"></i><span class="meter-tag"><i class="diode"></i>Gameplay trailer</span
+                ><i class="grille"></i><time>00:48</time><i class="screw"></i>
+              </div>
+            </div>
+            <div id="synopsis" class="visually-hidden">
+              A pair of tweezers lifts barriers on a model railway. A white glove averts a disaster. The next
+              slip takes down the whole city. Vera calls for another take.
+            </div>
+            <div class="options">
+              <details>
+                <summary>Transcript</summary>
+                <div class="script">
+                  <p>
+                    <em
+                      >A clock ticks above the model station. A ferry passes under the bridge. The skyline is
+                      dark.</em
+                    >
+                  </p>
+                  <p>
+                    <b>Vera Bell</b> For forty years, we put this city on television. Tonight, we have to take
+                    it apart.
+                  </p>
+                  <p>Three hundred and twenty-eight dominoes. Eighteen gates. One pair of tweezers.</p>
+                  <p>
+                    <em
+                      >The tweezers lift two striped gates. Dominoes fall. A white glove catches the wave at
+                      the station.</em
+                    >
+                  </p>
+                  <p>We only get one shot at this.</p>
+                  <p><em>The last gate comes out. A domino tips. The glove misses.</em></p>
+                  <p>Ahead of it! Hold your glove in an empty slot.</p>
+                  <p><em>The skyline falls in a clatter. Silence. All eighteen gates spring back.</em></p>
+                  <p>Lucky for us, that was rehearsal.</p>
+                  <p><em>On the next take, the red LIVE light comes on. A brass fanfare kicks in.</em></p>
+                  <p>We’re live. Push the gold one.</p>
+                  <p>
+                    <em
+                      >The dominoes fall from the station to the skyline. Windows light up. Applause. We’re
+                      Not Live Yet. Free to play in your browser.</em
+                    >
+                  </p>
+                </div>
+              </details>
+              <a href="media/trailer.en.vtt" download>Captions</a>
+              <a href="media/trailer.mp4" download>MP4 <span data-icon="download"></span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="table" class="tour" aria-labelledby="tour-title">
+        <div class="wrap">
+          <div class="tour-head">
+            <div class="eyeline">Inside Studio A</div>
+            <h2 id="tour-title">One table. Three cameras.</h2>
+            <p>Every gate you lift gives the next accident a longer way to travel.</p>
+          </div>
+          <div class="gallery">
+            <div class="cameras" role="group" aria-label="Gameplay cameras">
+              <button type="button" data-cam="station" aria-pressed="true"><span>01</span>Station</button>
+              <button type="button" data-cam="river" aria-pressed="false"><span>02</span>River</button>
+              <button type="button" data-cam="skyline" aria-pressed="false"><span>03</span>Skyline</button>
+            </div>
+            <figure>
+              <a id="enlarge" href="media/station.jpg" aria-label="Enlarge the gameplay screenshot">
+                <img
+                  id="shot"
+                  src="media/station.jpg"
+                  alt="Tweezers lifting gate one beside the last train at Central Station. Short stretches of the track light up on the control desk."
+                  width="1920"
+                  height="1080"
+                  loading="lazy"
+                />
+                <span data-icon="expand"></span>
+              </a>
+              <figcaption aria-live="polite">
+                <h3 id="venue">Central Station</h3>
+                <p id="tip">
+                  Lift a striped gate straight out and watch two lines join on the map. Pick any gate next.
+                  Save an easy one for the end.
+                </p>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="controls" class="guide" aria-labelledby="manual-title">
+        <div class="wrap">
+          <div class="guide-head">
+            <h2 id="manual-title">At the controls</h2>
+            <div id="devices" role="group" aria-label="Choose your controls"></div>
+          </div>
+          <div class="lesson">
+            <ol id="steps" aria-live="polite"></ol>
+            <noscript
+              >Hold a numbered gate and trace its guide. Hold the other mouse button to turn. Press Space over
+              an empty gate slot to stop a wave.</noscript
+            >
+            <div class="rescue">
+              <img
+                loading="lazy"
+                src="media/rescue.jpg"
+                alt="A gloved fingertip in an open slot stops a run of falling dominoes."
+                width="1920"
+                height="1080"
+              />
+              <h3>The emergency finger</h3>
+              <p>A wave puts back every gate it crosses. Stop it early and the rest of your work stands.</p>
+              <p>
+                For a perfect take, try <strong>No emergency finger</strong> on the title screen. The gold
+                tile has to fall first, on air.
+              </p>
+            </div>
+          </div>
+          <div class="settings-note">
+            <span data-icon="tune"></span>
+            <p>
+              <strong>Need a steadier hand?</strong> Settings has wider guides, automatic turns, still
+              cameras, captions and separate volume controls.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing" aria-labelledby="call">
+        <img loading="lazy" src="media/on-air.jpg" width="1920" height="1080" alt="" />
+        <div class="wrap">
+          <h2 id="call">Places, everyone.</h2>
+          <a class="hard-button" href="play/"><span data-icon="play"></span>Play now</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap lower">
+        <a href="#main" class="home" data-brand aria-label="Channel 18, back to top">Channel 18</a>
+        <div class="domino-toy">
+          <button type="button" id="row" aria-label="Tip a domino"></button>
+          <span id="complaint" role="status"></span>
+        </div>
+        <div class="notes">
+          <a href="https://github.com/nearbycoder/were-not-live-yet"
+            >Source code <span data-icon="launch"></span
+          ></a>
+          <a href="https://github.com/nearbycoder/were-not-live-yet/blob/main/CREDITS.md"
+            >Credits <span data-icon="launch"></span
+          ></a>
+        </div>
+      </div>
+    </footer>
+
+    <dialog id="pattern" aria-label="Channel 18 station identification">
+      <div class="cardface" id="test-pattern"></div>
+      <div class="dialog-controls">
+        <button type="button" id="step-in" class="hard-button pale">Cue the crew</button>
+        <form method="dialog">
+          <button class="ghost"><span data-icon="close"></span>Close</button>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog id="lightbox" aria-label="Gameplay still">
+      <img alt="" id="full-shot" width="1920" height="1080" />
+      <div class="dialog-controls">
+        <button
+          type="button"
+          class="ghost"
+          id="prev"
+          aria-label="Previous screenshot"
+          data-icon="back"
+        ></button>
+        <span id="name" aria-live="polite"></span>
+        <button type="button" class="ghost" id="next" aria-label="Next screenshot" data-icon="next"></button>
+        <form method="dialog"><button class="ghost" aria-label="Close" data-icon="close"></button></form>
+      </div>
+    </dialog>
+    <script type="module" src="site.js"></script>
+  </body>
+</html>

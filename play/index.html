@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Play We’re Not Live Yet · Channel 18</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#09191c" />
+    <meta
+      name="description"
+      content="Pull eighteen safety gates, save a runaway domino show and give Channel 18 one perfect last broadcast."
+    />
+    <meta property="og:image" content="https://nearbycoder.github.io/were-not-live-yet/media/cover.jpg" />
+    <link rel="icon" href="../mark.svg" />
+    <link rel="preload" href="../fonts/bebas-neue-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../base.css" />
+    <link rel="stylesheet" href="desk.css" />
+  </head>
+  <body data-scene="loading">
+    <main id="studio" tabindex="-1" aria-label="Channel 18 domino studio">
+      <canvas id="set" aria-hidden="true"></canvas>
+      <div class="lens" aria-hidden="true"></div>
+      <div class="grain" aria-hidden="true"></div>
+      <canvas
+        id="hand"
+        tabindex="0"
+        aria-label="Domino table. Left and right select a gate. Hold Enter and use arrows along its guide. Hold Shift for a sideways turn. Space blocks an open slot. H opens help."
+      ></canvas>
+      <div id="loader">
+        <div data-brand></div>
+        <div class="load-meter"></div>
+        <p id="load-text" class="small-caps">Warming up the cameras</p>
+      </div>
+      <section id="title" hidden aria-labelledby="game-title">
+        <button
+          id="tour"
+          class="top-id"
+          data-brand
+          aria-label="Next studio camera"
+          title="Next studio camera"
+        ></button>
+        <div class="title-card">
+          <h1 id="game-title" data-wordmark></h1>
+          <p id="deck">One last domino show. Eighteen safety gates.<br />Try not to knock the city down.</p>
+          <div class="launch">
+            <button id="begin" class="hard-button">
+              <span data-icon="play"></span><span id="begin-text">Start rehearsal</span>
+            </button>
+            <button id="title-help" class="text-key"><span data-icon="help"></span>How to play</button>
+          </div>
+          <button id="challenge" class="challenge" aria-pressed="false">
+            <i class="switch"></i><span>No emergency finger</span
+            ><span class="challenge-label">Challenge</span>
+          </button>
+          <button id="fresh" class="text-key" hidden><span data-icon="reset"></span>New rehearsal</button>
+        </div>
+        <div id="title-foot">
+          <span id="best">Studio A · Final transmission</span
+          ><a id="home" class="text-key" href="../" aria-label="Back to the game website"
+            ><span data-icon="back"></span>Show page</a
+          >
+        </div>
+      </section>
+      <div id="topline" hidden>
+        <div id="status">
+          <span id="tally"><i class="diode"></i><span id="signal">Rehearsal</span></span>
+          <span class="status-line"></span>
+          <strong id="place">Central Station</strong>
+        </div>
+        <div id="guidance">
+          <div id="direction" aria-live="polite"></div>
+          <div id="report" hidden role="status"></div>
+          <div id="brief" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div id="systems">
+        <button
+          id="mute"
+          class="icon-btn"
+          aria-label="Mute sound"
+          title="Mute (M)"
+          data-icon="sound"
+        ></button>
+        <button
+          id="help"
+          class="icon-btn"
+          aria-label="How to play"
+          title="How to play (H)"
+          data-icon="help"
+          hidden
+        ></button>
+        <button
+          id="pause"
+          class="icon-btn"
+          aria-label="Pause"
+          title="Pause (Esc)"
+          data-icon="pause"
+          hidden
+        ></button>
+        <button id="mix" class="icon-btn" aria-label="Settings" title="Settings" data-icon="tune"></button>
+      </div>
+      <div id="caption" hidden role="status">
+        <span id="speaker"><i class="diode"></i>Vera</span><span id="spoken"></span>
+      </div>
+      <div id="transmission" aria-hidden="true">
+        <div><span id="air-count">0</span> <span>/ 328</span> <small>On air</small></div>
+        <div data-brand></div>
+      </div>
+      <div id="bottom" hidden>
+        <div id="action-line">
+          <div id="action-hint"></div>
+          <button id="skip-wave" hidden>Speed up <span data-icon="fast"></span></button>
+        </div>
+        <div id="desk">
+          <span class="screw left"></span><span class="screw right"></span>
+          <div class="instrument">
+            <span class="scale-label">Gates out</span>
+            <div class="big-count"><span id="count">00</span><small>/ 18</small></div>
+          </div>
+          <div class="instrument risk">
+            <span class="scale-label" id="risk-label">Longest run</span>
+            <div class="little-count" id="risk">55</div>
+            <div class="take"><span id="early">0</span> early</div>
+          </div>
+          <div id="routes">
+            <canvas id="map" aria-label="Signal path across the three districts"></canvas>
+            <nav id="switcher" aria-label="Camera">
+              <button data-zone="0"><span>1</span> Station<i></i></button>
+              <button data-zone="1"><span>2</span> River<i></i></button>
+              <button data-zone="2"><span>3</span> Skyline<i></i></button>
+            </nav>
+          </div>
+          <div class="cues">
+            <button id="rack" aria-label="Park the tweezers" disabled>
+              <span data-icon="tweezers"></span><span>Rack</span>
+            </button>
+            <button id="live" disabled><i></i>Live</button>
+          </div>
+        </div>
+      </div>
+      <div id="final-set" hidden>
+        <canvas id="porches"></canvas>
+        <div class="small-caps"><i class="diode"></i> Cam 02 &nbsp; / &nbsp; Studio window</div>
+      </div>
+      <section id="modal" aria-modal="true" role="dialog" aria-labelledby="panel-title" hidden>
+        <div id="panel">
+          <div class="panel-head">
+            <div>
+              <div class="small-caps" id="eyebrow"></div>
+              <h2 id="panel-title"></h2>
+            </div>
+            <button id="close" class="icon-btn" aria-label="Close" data-icon="close"></button>
+          </div>
+          <div id="panel-body"></div>
+        </div>
+      </section>
+      <div id="announcement" class="visually-hidden" aria-live="polite"></div>
+    </main>
+    <noscript>Turn on JavaScript to play the domino show.</noscript>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
