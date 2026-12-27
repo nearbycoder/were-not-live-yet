@@ -1,0 +1,281 @@
+namespace studio
+
+// A tree means a single parent-before-child traversal suffices to find
+// every continuous run. The lamp strip and loss model share these IDs.
+pub fn trace(mut s: [i32]) {
+    s[CLEAR] = 0
+    s[MASK] = 0
+    s[BEST_RUN] = 0
+    for j in 0i32..s[GATES] {
+        if s[gate(j) + OPEN] != 0 {
+            s[CLEAR] += 1
+            s[MASK] |= 1i32 << j
+        }
+    }
+    let head: i32 = 0
+    for j in 0i32..s[TILES] {
+        let t = tile(j)
+        let p = s[t + PARENT]
+        let v = s[t + VALVE]
+        if p < 0 || (v >= 0 && s[gate(v) + OPEN] == 0) {
+            head = j
+            s[t + COUNT] = 0
+        } else {
+            head = s[tile(p) + GROUP]
+        }
+        s[t + GROUP] = head
+        let h = tile(head)
+        s[h + COUNT] += 1
+        s[BEST_RUN] = std.num.max(s[BEST_RUN], s[h + COUNT])
+    }
+    s[LINKS] += 1
+}
+
+priv fn change(mut s: [i32], to: i32) {
+    s[PHASE] = to
+    s[CHANGE] = s[TICK]
+}
+
+pub fn init(mut s: [i32], small: i32, challenge: i32) -> i32 {
+    if s.len() < WORDS { return -1 }
+    for i in 0..WORDS { s[i] = 0 }
+    s[ANCHOR] = -1
+    s[GRIP] = -1
+    s[FINGER] = -1
+    s[LAST_GATE] = -1
+    s[BLOCKED] = -1
+    s[LEAN] = -1
+    s[TICK] = 1
+    s[CHALLENGE] = challenge & 1
+    if small == 1 { bench(mut s) } else { city(mut s) }
+    trace(mut s)
+    s[TILES]
+}
+
+pub fn restore(mut s: [i32], mask: i32, falls: i32, saves: i32, incidents: i32, worst: i32) -> i32 {
+    if s[TICK] != 1 || s[PHASE] != REHEARSAL { return 0 }
+    if mask < 0 || mask >= (1i32 << s[GATES]) { return 0 }
+    if falls < 0 || falls > 100000000 || saves < 0 || saves > falls { return 0 }
+    if incidents < 0 || incidents > falls || worst < 0 || worst > s[GATES] { return 0 }
+    if s[CHALLENGE] == 1 && falls > 0 { return 0 }
+    for j in 0i32..s[GATES] {
+        s[gate(j) + OPEN] = (mask >> j) & 1
+    }
+    s[EARLY] = falls
+    s[SAVES] = saves
+    s[INCIDENTS] = incidents
+    s[MAX_LOSS] = worst
+    trace(mut s)
+    1
+}
+
+priv fn topple(mut s: [i32], id: i32, from: i32) {
+    let t = tile(id)
+    s[t + FALL] = s[TICK]
+    s[t + FROM] = from
+    s[LAST_FALL] = s[TICK]
+    s[SINK] = id
+    s[DOWN] += 1
+    s[FRONT] += 1
+    if s[PHASE] == BROADCAST {
+        s[AIR] += 1
+    } else {
+        s[EARLY] += 1
+    }
+}
+
+pub fn strike(mut s: [i32], id: i32) {
+    if id < 0 || id >= s[TILES] || s[tile(id) + FALL] != 0 { return }
+    if s[PHASE] == REHEARSAL {
+        change(mut s, ACCIDENT)
+        s[SOURCE] = id
+        s[INCIDENTS] += 1
+        s[GRIP] = -1
+        s[BLOCKED] = -1
+        s[READY] = 0
+    }
+    if s[PHASE] == ACCIDENT {
+        topple(mut s, id, -1)
+        forecast(mut s)
+    }
+}
+
+// Each hit only considers its neighbours once. A finger must already
+// be down at the instant of impact. Other fronts keep advancing.
+priv fn spread(mut s: [i32], from: i32, to: i32) {
+    if to < 0 || s[tile(to) + FALL] != 0 { return }
+    let edge = tile(std.num.max(from, to))
+    let k = s[edge + VALVE]
+    if k >= 0 {
+        let g = gate(k)
+        if s[g + OPEN] == 0 { return }
+        if s[FINGER] == k {
+            s[BLOCKED] = k
+            s[LAST_SAVED] = s[TICK]
+            s[SAVES] += 1
+            return
+        }
+        s[g + ETA] = 0
+        s[THREATS] &= ~(1i32 << k)
+        s[g + TRIPPED] = s[TICK]
+        s[CROSSED] += 1
+    }
+    topple(mut s, to, from)
+}
+
+priv fn reset(mut s: [i32]) {
+    for i in 0i32..s[GATES] {
+        let g = gate(i)
+        if s[g + TRIPPED] > 0 {
+            s[g + OPEN] = 0
+            s[g + TRIPPED] = 0
+        }
+    }
+    for i in 0i32..s[TILES] {
+        s[tile(i) + FALL] = 0
+    }
+    s[LEAN] = -1
+    s[STRESS] = 0
+    s[LAST_LOSS] = s[DOWN]
+    s[LAST_COST] = s[CROSSED]
+    s[MAX_LOSS] = std.num.max(s[MAX_LOSS], s[LAST_COST])
+    s[CROSSED] = 0
+    s[DOWN] = 0
+    s[FINGER] = -1
+    trace(mut s)
+    change(mut s, REHEARSAL)
+}
+
+// Pick in table space. A slight magnetic catch on the handle helps with
+// touch. Empty slots catch the glove only. A miss can be a second wave.
+// 0 = air, 1..18 = handles, 100+ = tiles.
+pub fn pick(s: [i32], x: i32, z: i32, glove: i32) -> i32 {
+    if x < -50000 || x > 120000 || z < -60000 || z > 60000 { return 0 }
+    let r: i32 = if glove > 0 { 690 } else { 795 }
+    for i in 0i32..s[GATES] {
+        let g = gate(i)
+        if s[g + OPEN] != glove { continue }
+        let dx = (x - s[g + GX]).abs()
+        let dz = (z - s[g + GZ]).abs()
+        if dx < r && dz < r && dx * dx + dz * dz < r * r { return 1 + i }
+    }
+    let best: i32 = 540 * 540
+    let item: i32 = 0
+    for i in 0i32..s[TILES] {
+        let t = tile(i)
+        let dx = (x - s[t + TX]).abs()
+        let dz = (z - s[t + TZ]).abs()
+        if dx > 540 || dz > 540 { continue }
+        let d = dx * dx + dz * dz
+        if d < best {
+            best = d
+            item = 100 + i
+        }
+    }
+    item
+}
+
+pub fn touch(mut s: [i32], x: i32, z: i32, glove: i32) -> i32 {
+    if s[PHASE] != REHEARSAL && s[PHASE] != ACCIDENT { return 0 }
+    if glove == 1 && s[CHALLENGE] == 1 { return 0 }
+    if glove == 0 && s[PHASE] == ACCIDENT { return 0 }
+    s[GRIP] = -1
+    s[FINGER] = -1
+    let id = pick(s, x, z, glove)
+    if id >= 100 {
+        s[FAULT] = if glove == 1 { 3 } else { 1 }
+        strike(mut s, id - 100)
+    } else if id > 0 {
+        if glove == 1 {
+            s[FINGER] = id - 1
+        } else {
+            s[GRIP] = id - 1
+            for k in WRIST_X..=TURN { s[k] = 0 }
+            s[READY] = 0
+            s[FAULT] = 0
+        }
+    }
+    id
+}
+
+pub fn release(mut s: [i32]) -> i32 {
+    let id = s[GRIP]
+    s[GRIP] = -1
+    s[FINGER] = -1
+    if s[PHASE] == REHEARSAL {
+        s[LEAN] = -1
+        s[STRESS] = 0
+    }
+    if id < 0 || s[READY] == 0 { return 0 }
+    s[gate(id) + OPEN] = 1
+    s[LAST_GATE] = id
+    s[READY] = 0
+    trace(mut s)
+    id + 1
+}
+
+// Three distinct confirmations. Striking gold before this sequence
+// is just as expensive as striking any other tile during rehearsal.
+pub fn cue(mut s: [i32], action: i32) -> i32 {
+    if s[PHASE] == REHEARSAL && action == 1 && s[CLEAR] == s[GATES] && s[FINGER] < 0 {
+        change(mut s, RACK)
+    } else if s[PHASE] == RACK && action == 2 {
+        change(mut s, LIVE)
+    } else if s[PHASE] == LIVE && action == 3 {
+        change(mut s, BROADCAST)
+        s[SOURCE] = 0
+        topple(mut s, 0, -1)
+    }
+    s[PHASE]
+}
+
+pub fn advance_wave(mut s: [i32]) {
+    let show = s[PHASE] == BROADCAST
+    let delay: i32 = if show { 6 } else { 10 }
+    for i in 0i32..s[TILES] {
+        let t = tile(i)
+        let when = s[t + FALL]
+        if when > 0 && s[TICK] - when == delay {
+            s[FRONT] -= 1
+            let p = s[t + PARENT]
+            let c = s[t + CHILD]
+            let f = s[t + FORK]
+            spread(mut s, i, p)
+            spread(mut s, i, c)
+            spread(mut s, i, f)
+        }
+    }
+    if !show && (s[LAST_SAVED] == s[TICK] || (s[FRONT] == 0 && s[THREATS] != 0)) {
+        forecast(mut s)
+    }
+    if s[FRONT] > 0 { return }
+    if show {
+        if s[TICK] - s[LAST_FALL] > 250 { change(mut s, WRAP) }
+    } else if s[TICK] - s[LAST_FALL] > 48 {
+        s[FINGER] = -1
+        if s[CHALLENGE] == 1 { change(mut s, CUT) } else { change(mut s, REBUILD) }
+    }
+}
+
+pub fn step(mut s: [i32], x: i32, y: i32, turn: i32) -> i32 {
+    s[TICK] += 1
+    let phase = s[PHASE]
+    if phase == ACCIDENT || phase == BROADCAST {
+        advance_wave(mut s)
+    } else if phase == REBUILD && s[TICK] - s[CHANGE] >= 76 {
+        reset(mut s)
+    } else if phase == REHEARSAL {
+        s[ACTIVE] += 1
+        pull(mut s, x, y, turn)
+    }
+    s[PHASE]
+}
+
+test "a closed gate protects its neighbours" {
+    let s: [i32; 8192] = [0; 8192]
+    assert init(mut s, 1, 0) > 20
+    assert touch(mut s, -12000, 0, 0) == 100
+    for _i in 0..350 { let _ = step(mut s, 0, 0, 0) }
+    assert s[EARLY] == s[gate(0) + B]
+    assert s[PHASE] == REHEARSAL
+}

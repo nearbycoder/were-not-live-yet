@@ -1,0 +1,66 @@
+namespace studio
+
+// Millimetres in a 110 x 24 model. The 1.52 gap at each brass clip
+// is small enough for a 1.95-high tile to reach the next tile.
+pub fn city(mut s: [i32]) {
+    // Central Station. Follow the platform, double back under the
+    // station clock, and take the high line to the river.
+    place(mut s, -15900, 6100)
+    curve(mut s, -14400, 6100, -13600, 6800, -11760, 6800)
+    latch(mut s, -11000, 6800, 0)
+    curve(mut s, -7500, 6800, -4600, 7700, -760, 7700)
+    latch(mut s, 0, 7700, 0)
+    curve(mut s, 4800, 7700, 6850, 6100, 10240, 6100)
+    latch(mut s, 11000, 6100, 0)
+    curve(mut s, 17100, 6100, 17100, -850, 11200, -850)
+    curve(mut s, 7100, -850, 3400, 950, -1900, 950)
+    curve(mut s, -6600, 950, -8250, 430, -12100, 430)
+    curve(mut s, -17900, 430, -18100, -6800, -11760, -6800)
+    latch(mut s, -11000, -6800, 0)
+    curve(mut s, -7200, -6800, -4100, -8950, -760, -8950)
+    latch(mut s, 0, -8950, 0)
+    curve(mut s, 3300, -8950, 6700, -6000, 10240, -6000)
+    latch(mut s, 11000, -6000, 0)
+
+    // Ferry Reach. The branch and the high bridge do not reunite.
+    // Both can topple, even in reverse, through the same junction.
+    curve(mut s, 14900, -6000, 18350, -6800, 21240, -6800)
+    latch(mut s, 22000, -6800, 1)
+    curve(mut s, 24000, -6800, 24800, -6000, 26000, -6000)
+    let pier = s[ANCHOR]
+    curve(mut s, 27200, -6000, 28700, -6200, 30240, -6200)
+    latch(mut s, 31000, -6200, 1)
+    curve(mut s, 34400, -6200, 39600, -6200, 43240, -6200)
+    latch(mut s, 44000, -6200, -1)
+    curve(mut s, 51700, -6200, 53600, 300, 46560, 300)
+    latch(mut s, 45800, 300, -1)
+    curve(mut s, 38900, 300, 39400, 6200, 45800, 6200)
+    curve(mut s, 48900, 6200, 52400, 6900, 55000, 6900)
+    let city_line = s[ANCHOR]
+    s[ANCHOR] = pier
+    curve(mut s, 28600, -2300, 23000, -2700, 23000, 440)
+    latch(mut s, 23000, 1200, 1)
+    curve(mut s, 23000, 6200, 27800, 6200, 32240, 6200)
+    latch(mut s, 33000, 6200, -1)
+    curve(mut s, 35200, 6200, 36900, 6200, 38800, 6200)
+
+    // Beacon Hill. The marker lamps climb from the boulevard to
+    // the spire at the old transmission building.
+    s[ANCHOR] = city_line
+    curve(mut s, 56700, 6900, 58500, 5300, 60240, 5300)
+    latch(mut s, 61000, 5300, -2)
+    curve(mut s, 65000, 5300, 68200, 7300, 71240, 7300)
+    latch(mut s, 72000, 7300, 2)
+    curve(mut s, 76600, 7300, 79800, 6200, 82240, 6200)
+    latch(mut s, 83000, 6200, -2)
+    curve(mut s, 89200, 6200, 89200, -800, 83000, -800)
+    curve(mut s, 80000, -800, 76400, 1000, 72000, 1000)
+    curve(mut s, 66900, 1000, 64500, -1100, 60800, -1100)
+    curve(mut s, 55700, -1100, 55700, -8050, 60240, -8050)
+    latch(mut s, 61000, -8050, 2)
+    curve(mut s, 65600, -8050, 67900, -8140, 71240, -8140)
+    latch(mut s, 72000, -8140, -2)
+    curve(mut s, 75300, -8140, 79100, -8640, 82240, -8640)
+    latch(mut s, 83000, -8640, -2)
+    curve(mut s, 85700, -8640, 86600, -7000, 88100, -7000)
+}

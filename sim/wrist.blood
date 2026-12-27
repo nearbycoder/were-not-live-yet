@@ -1,0 +1,73 @@
+namespace studio
+
+// Inputs are the hand, not the steel tips. A lightly damped spring at
+// 120 Hz gives a fast reversal a very different path from a steady pull.
+priv fn spring(mut s: [i32], axis: u64, target: i32) {
+    let diff = target - s[axis]
+    let v = (s[axis + 2] * 71 + diff * 11) / 100
+    s[axis + 2] = std.num.clamp(v, -230, 230)
+    if diff.abs() < 10 && v.abs() < 3 {
+        s[axis] = target
+        s[axis + 2] = 0
+    } else {
+        s[axis] += s[axis + 2]
+    }
+}
+
+pub fn pull(mut s: [i32], dx: i32, dy: i32, turn: i32) {
+    if s[GRIP] < 0 || s[READY] == 1 { return }
+    let g = gate(s[GRIP])
+    let leg = s[LEG]
+    let point = g + PATH + leg.to_u64() * 2
+    let ax: i32 = if leg == 0 { 0 } else { s[point - 2] }
+    let ay: i32 = if leg == 0 { 0 } else { s[point - 1] }
+    let bx = s[point]
+    let by = s[point + 1]
+    let horizontal = ax != bx
+    let locked = horizontal && turn == 0 && s[ASSIST] == 0
+    s[TURN] = if locked { 1 } else { 0 }
+    let x = if locked { ax } else { std.num.clamp(dx, -1800, 1800) }
+    let y = std.num.clamp(dy, -1200, 2100)
+    spring(mut s, WRIST_X, x)
+    spring(mut s, WRIST_Y, y)
+    let u = s[WRIST_X]
+    let v = s[WRIST_Y]
+    let across = if horizontal { v - ay } else { u - ax }
+    let end = if horizontal { if ax < bx { u - bx } else { bx - u } } else { v - by }
+    let start = if horizontal { if ax < bx { ax - u } else { u - ax } } else { ay - v }
+    let tolerance = s[g + TOL] + s[ASSIST] * 102
+    let side = std.num.max(across.abs(), start)
+    let distance = std.num.max(side, end)
+    // A warning before contact. Brief overshoots can be caught.
+    if distance > tolerance {
+        s[LEAN] = if across < 0 { s[g + A] } else { s[g + B] }
+        s[LEAN_SIDE] = if across < 0 { -1 } else { 1 }
+        s[STRESS] += 2 + std.num.max(distance - tolerance - 95, 0) / 47
+    } else {
+        s[STRESS] = std.num.max(0, s[STRESS] - 5)
+    }
+    if s[STRESS] == 0 { s[LEAN] = -1 }
+    if s[STRESS] >= 60 {
+        let hit = s[LEAN]
+        s[FAULT] = 2
+        strike(mut s, hit)
+        return
+    }
+    let margin = if s[ASSIST] > 0 { 120 } else { 83 }
+    if end >= -margin && side < tolerance && !locked {
+        s[LEG] += 1
+        s[LEAN] = -1
+        s[STRESS] = 0
+        if s[LEG] == s[g + SIZE] {
+            // Above the last neighbour. Carrying the gate is safe now.
+            s[READY] = 1
+            s[WRIST_X] = bx
+            s[WRIST_Y] = by
+        }
+    }
+}
+
+@export("studio_assist")
+pub fn steady(mut s: [i32], value: i32) {
+    if s[CHALLENGE] == 0 { s[ASSIST] = value & 1 }
+}

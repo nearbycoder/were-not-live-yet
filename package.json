@@ -1,0 +1,49 @@
+{
+  "name": "were-not-live-yet",
+  "version": "1.0.0",
+  "description": "A trembling pair of tweezers, an entire model city, and one last local broadcast.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build:sim": "sh tools/blood.sh",
+    "build": "npm run build:sim && npm run bundle",
+    "bundle": "node tools/build.mjs",
+    "dev": "node tools/serve.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:sim": "sh tools/blood.sh test",
+    "check": "sh tools/blood.sh check && sh tools/blood.sh lint && npm run build && npm test",
+    "test:browser": "node test/browser.mjs",
+    "test:client": "node test/client.mjs",
+    "lab": "node test/acceptance.mjs",
+    "test:site": "node test/site.mjs",
+    "film": "node film/capture.mjs && node film/stills.mjs && sh film/encode.sh",
+    "test:safe": "node test/safe.mjs",
+    "format": "prettier --write src tools film test public",
+    "test:format": "prettier --check src tools film test public",
+    "test:media": "node test/media.mjs",
+    "test:release": "node test/release.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1",
+    "@fontsource/bebas-neue": "6.0.0",
+    "@fontsource/dm-serif-display": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "sharp": "0.35.6"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "homepage": "https://nearbycoder.github.io/were-not-live-yet/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nearbycoder/were-not-live-yet.git"
+  }
+}

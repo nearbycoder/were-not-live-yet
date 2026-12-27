@@ -1,0 +1,57 @@
+namespace studio
+
+// A multi-source walk predicts contact times on open edges. The queue
+// occupies the tail of the table arena. The walk never moves a tile,
+// decides what the player will do or assumes a finger will stay down.
+priv const QUEUE: u64 = 6816
+
+priv fn enqueue(mut s: [i32], head: i32, id: i32, end: u64) -> u64 {
+    if id < 0 { return end }
+    let t = tile(id)
+    if s[t + FALL] > 0 || s[t + REACHED] > 0 { return end }
+    let edge = tile(std.num.max(head, id))
+    let k = s[edge + VALVE]
+    if k >= 0 && s[gate(k) + OPEN] == 0 { return end }
+    let when = s[tile(head) + REACHED] + 10
+    if k >= 0 {
+        s[gate(k) + ETA] = when
+        s[THREATS] |= 1i32 << k
+    }
+    s[t + REACHED] = when
+    s[QUEUE + end] = id
+    end + 1
+}
+
+pub fn forecast(mut s: [i32]) {
+    s[THREATS] = 0
+    for i in 0i32..s[GATES] { s[gate(i) + ETA] = 0 }
+    if s[CHALLENGE] == 1 || s[FRONT] <= 0 { return }
+    let end: u64 = 0
+    for i in 0i32..s[TILES] { s[tile(i) + REACHED] = 0 }
+    // Oldest active hit first. A missed interception can launch a
+    // second wave on a different tick from the first.
+    for k in 0i32..10 {
+        let start = s[TICK] + k - 9
+        if start < 1 { continue }
+        for i in 0i32..s[TILES] {
+            let t = tile(i)
+            if s[t + FALL] == start {
+                s[t + REACHED] = start
+                s[QUEUE + end] = i
+                end += 1
+            }
+        }
+    }
+    let cursor: u64 = 0
+    while cursor < end {
+        let id = s[QUEUE + cursor]
+        let t = tile(id)
+        let p = s[t + PARENT]
+        let c = s[t + CHILD]
+        let f = s[t + FORK]
+        end = enqueue(mut s, id, p, end)
+        end = enqueue(mut s, id, c, end)
+        end = enqueue(mut s, id, f, end)
+        cursor += 1
+    }
+}

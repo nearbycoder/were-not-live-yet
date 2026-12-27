@@ -1,0 +1,15 @@
+.DS_Store
+node_modules/
+.work/
+.cache/
+dist/
+*.dat
+*.wav
+.env*
+test-results/
+playwright-report/
+*.log
+*.pcm
+*.webm
+*.pem
+*.key

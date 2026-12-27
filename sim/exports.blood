@@ -1,0 +1,36 @@
+namespace studio
+
+@export("studio_init")
+pub fn abi_init(mut s: [i32], small: i32, challenge: i32) -> i32 {
+    init(mut s, small, challenge)
+}
+
+@export("studio_restore")
+pub fn abi_restore(mut s: [i32], mask: i32, falls: i32, saves: i32, incidents: i32, worst: i32) -> i32 {
+    restore(mut s, mask, falls, saves, incidents, worst)
+}
+
+@export("studio_pick")
+pub fn abi_pick(s: [i32], x: i32, z: i32, glove: i32) -> i32 {
+    pick(s, x, z, glove)
+}
+
+@export("studio_touch")
+pub fn abi_touch(mut s: [i32], x: i32, z: i32, glove: i32) -> i32 {
+    touch(mut s, x, z, glove)
+}
+
+@export("studio_up")
+pub fn abi_release(mut s: [i32]) -> i32 {
+    release(mut s)
+}
+
+@export("studio_cue")
+pub fn abi_cue(mut s: [i32], action: i32) -> i32 {
+    cue(mut s, action)
+}
+
+@export("studio_step")
+pub fn abi_step(mut s: [i32], x: i32, y: i32, turn: i32) -> i32 {
+    step(mut s, x, y, turn)
+}

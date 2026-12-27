@@ -1,0 +1,177 @@
+namespace studio
+
+priv fn wait_frames(mut s: [i32], ticks: i32) {
+    for _j in 0i32..ticks { let _ = step(mut s, 0, 0, 0) }
+}
+
+priv fn remove_gate(mut s: [i32], id: i32) {
+    let g = gate(id)
+    let x = s[g + GX]
+    let z = s[g + GZ]
+    assert touch(mut s, x, z, 0) == id + 1
+    let px: i32 = 0
+    let py: i32 = 0
+    for j in 0i32..s[g + SIZE] {
+        let target = g + PATH + 2 * j.to_u64()
+        let ex = s[target]
+        let ey = s[target + 1]
+        for k in 1i32..=32 {
+            let _ = step(mut s, px + (ex - px) * k / 32, py + (ey - py) * k / 32, 1)
+        }
+        px = ex
+        py = ey
+    }
+    assert release(mut s) == id + 1
+}
+
+test "a fork sends a wave along both open arms" {
+    let s: [i32; 8192] = [0; 8192]
+    let total = init(mut s, 1, 0)
+    for j in 0i32..4 { remove_gate(mut s, j) }
+    assert s[BEST_RUN] == total
+    let _ = touch(mut s, -12000, 0, 0)
+    wait_frames(mut s, 570)
+    assert s[EARLY] == total
+    assert s[LAST_COST] == 4
+    assert s[CLEAR] == 0
+    assert s[PHASE] == REHEARSAL
+}
+
+test "choosing a different pair of clips changes the loss" {
+    let s: [i32; 8192] = [0; 8192]
+    let _ = init(mut s, 1, 0)
+    remove_gate(mut s, 3)
+    remove_gate(mut s, 0)
+    let _ = touch(mut s, -12000, 0, 0)
+    wait_frames(mut s, 560)
+    let first = s[EARLY]
+    assert s[MASK] == 8
+    let _ = init(mut s, 1, 0)
+    remove_gate(mut s, 0)
+    remove_gate(mut s, 1)
+    let _ = touch(mut s, -12000, 0, 0)
+    wait_frames(mut s, 560)
+    assert s[EARLY] > first
+    assert s[LAST_COST] == 2 && s[MASK] == 0
+}
+
+test "a half-second reaction and a finger save the next run" {
+    let s: [i32; 8192] = [0; 8192]
+    let _ = init(mut s, 1, 0)
+    for j in 0i32..4 { remove_gate(mut s, j) }
+    let _ = touch(mut s, -12000, 0, 0)
+    wait_frames(mut s, 60)
+    assert touch(mut s, -2000, 0, 1) == 2
+    wait_frames(mut s, 480)
+    assert s[SAVES] == 1
+    assert s[MASK] == 14
+    assert s[EARLY] == s[gate(1) + B]
+    assert s[LAST_COST] == 1
+}
+
+test "one glove cannot cover both arms" {
+    let s: [i32; 8192] = [0; 8192]
+    let total = init(mut s, 1, 0)
+    for j in 0i32..4 { remove_gate(mut s, j) }
+    let _ = touch(mut s, -12000, 0, 0)
+    wait_frames(mut s, 100)
+    assert touch(mut s, 6000, 3200, 1) == 4
+    wait_frames(mut s, 460)
+    assert s[SAVES] == 1 && s[MASK] == 8
+    assert s[EARLY] < total && s[LAST_COST] == 3
+}
+
+test "an early release reseats and a slipped tool costs tiles" {
+    let s: [i32; 8192] = [0; 8192]
+    let _ = init(mut s, 1, 0)
+    assert touch(mut s, -7000, 0, 0) == 1
+    wait_frames(mut s, 12)
+    assert release(mut s) == 0 && s[CLEAR] == 0
+    assert touch(mut s, -7000, 0, 0) == 1
+    for _j in 0..20 { let _ = step(mut s, -600, 110, 0) }
+    assert s[PHASE] == ACCIDENT
+    assert s[GRIP] == -1 && s[FAULT] == 2
+}
+
+test "gold requires parking and the switch, in that order" {
+    let s: [i32; 8192] = [0; 8192]
+    let total = init(mut s, 1, 1)
+    assert cue(mut s, 1) == REHEARSAL
+    for j in 0i32..4 { remove_gate(mut s, 3 - j) }
+    assert cue(mut s, 3) == REHEARSAL
+    assert cue(mut s, 1) == RACK
+    assert cue(mut s, 3) == RACK
+    assert cue(mut s, 2) == LIVE
+    assert cue(mut s, 3) == BROADCAST
+    wait_frames(mut s, 600)
+    assert s[AIR] == total && s[EARLY] == 0 && s[PHASE] == WRAP
+}
+
+test "eighteen real pulls, both landmarks and a clean broadcast" {
+    let s: [i32; 8192] = [0; 8192]
+    let total = init(mut s, 0, 1)
+    assert total > 250 && s[GATES] == 18
+    for j in 0i32..18 { remove_gate(mut s, j) }
+    assert s[BEST_RUN] == total
+    assert cue(mut s, 1) == RACK
+    assert cue(mut s, 2) == LIVE
+    assert cue(mut s, 3) == BROADCAST
+    wait_frames(mut s, 3600)
+    assert s[AIR] == total && s[EARLY] == 0 && s[PHASE] == WRAP
+}
+
+test "one accident can take all eighteen gates" {
+    let s: [i32; 8192] = [0; 8192]
+    let total = init(mut s, 0, 0)
+    for j in 0i32..18 { remove_gate(mut s, j) }
+    let _ = touch(mut s, -15900, 6100, 0)
+    wait_frames(mut s, 4800)
+    assert s[CLEAR] == 0 && s[LAST_COST] == 18
+    assert s[EARLY] == total && s[AIR] == 0
+}
+
+test "a near miss leans a neighbour, steadying the wrist saves it" {
+    let s: [i32; 8192] = [0; 8192]
+    let _ = init(mut s, 0, 0)
+    assert touch(mut s, -11000, 6800, 0) == 1
+    for _i in 0..19 { let _ = step(mut s, 260, 420, 0) }
+    assert s[LEAN] == s[gate(0) + B]
+    assert s[STRESS] > 0 && s[PHASE] == REHEARSAL
+    for _i in 0..21 { let _ = step(mut s, 0, 460, 0) }
+    assert s[LEAN] == -1 && s[STRESS] == 0
+    for _i in 0..25 { let _ = step(mut s, 0, 940, 0) }
+    assert release(mut s) == 1 && s[EARLY] == 0
+}
+
+test "even maximum diagonal input cannot bypass a locked corner" {
+    let s: [i32; 8192] = [0; 8192]
+    let _ = init(mut s, 0, 0)
+    let g = gate(7)
+    let x = s[g + GX]
+    let z = s[g + GZ]
+    let y = s[g + PATH + 1]
+    assert touch(mut s, x, z, 0) == 8
+    for _i in 0..30 { let _ = step(mut s, 0, y, 0) }
+    for _i in 0..45 { let _ = step(mut s, 1000, y, 0) }
+    assert s[TURN] == 1 && s[WRIST_X] == 0 && s[LEG] == 1
+    assert release(mut s) == 0 && s[CLEAR] == 0
+}
+
+test "the forecast reaches both arms and drops a protected branch immediately" {
+    let s: [i32; 8192] = [0; 8192]
+    let _ = init(mut s, 1, 0)
+    for j in 0i32..4 { remove_gate(mut s, j) }
+    let _ = touch(mut s, -12000, 0, 0)
+    assert s[THREATS] == 15
+    let at = s[gate(1) + ETA]
+    assert at - s[TICK] == s[gate(1) + B] * 10
+    wait_frames(mut s, 60)
+    assert s[THREATS] == 14
+    let _ = touch(mut s, -2000, 0, 1)
+    let wait = at - s[TICK]
+    wait_frames(mut s, wait - 1)
+    assert s[THREATS] == 14
+    wait_frames(mut s, 1)
+    assert s[THREATS] == 0 && s[BLOCKED] == 1
+    assert s[gate(2) + ETA] == 0 && s[gate(3) + ETA] == 0
+}

@@ -1,0 +1,22 @@
+We're Not Live Yet
+Copyright 2026 nearbycoder and contributors
+https://github.com/nearbycoder/were-not-live-yet
+
+Source code is available under the MIT License (code.txt).
+Original artwork, original sound recordings, script, captions, gameplay
+stills and trailer are offered under Creative Commons Attribution 4.0
+International, to the extent that the contributors hold applicable rights.
+https://creativecommons.org/licenses/by/4.0/
+
+Suggested credit
+We’re Not Live Yet by nearbycoder, CC BY 4.0.
+https://github.com/nearbycoder/were-not-live-yet
+
+The key art and closing plate were made with OpenAI ImageGen. The original
+score, sound effects and fictional performance of Vera Bell were made with
+OpenAI Sound. The game was built with OpenAI Codex and Blood.
+See the project's CREDITS.md for the full provenance.
+
+Third-party materials retain their own licenses, included alongside this
+notice. Three.js and Blood runtime code use MIT. The bundled fonts use
+SIL Open Font License 1.1. See the separate files under fonts/.
