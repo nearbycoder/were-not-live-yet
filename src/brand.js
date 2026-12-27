@@ -54,5 +54,13 @@ export function logo(key = 'logo') {
 export function stamp(root = document) {
   root.querySelectorAll('[data-icon]').forEach((n) => (n.innerHTML = icon(n.dataset.icon)))
   root.querySelectorAll('[data-wordmark]').forEach((n, i) => (n.innerHTML = logo('wm' + i)))
-  root.querySelectorAll('[data-brand]').forEach((n) => (n.innerHTML = stationBrand))
+  root.querySelectorAll('[data-brand]').forEach((n) => {
+    n.innerHTML = stationBrand
+    // Keep the visible call sign in the accessible name, even if the artwork changes.
+    if (!n.dataset.brand) return
+    const action = document.createElement('span')
+    action.className = 'visually-hidden'
+    action.textContent = ' — ' + n.dataset.brand
+    n.append(action)
+  })
 }

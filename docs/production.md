@@ -55,13 +55,17 @@ Start `npm run dev` after a build. Run these checks in another terminal. For a d
 ```sh
 npm run test:release
 CHROME_CHANNEL=chrome npm run test:site
+CHROME_CHANNEL=chrome npm run test:a11y
 CHROME_CHANNEL=chrome npm run test:safe
 CHROME_CHANNEL=chrome npm run test:client -- keys
+CHROME_CHANNEL=chrome npm run test:client -- pad
 CHROME_CHANNEL=chrome npm run test:client -- touch --full
 BROWSER=webkit npm run test:client -- mouse --full
 ```
 
-The client checks use browser input and the ordinary game clock. The touch test sends browser touch gestures using Chromium’s debugging protocol. The safe-area test uses that protocol’s inset emulation. For a shorter mouse or touch test, omit `--full` to stop after a successful recovery and reload. The site test also serves a second origin on loopback to exercise framing, blocked storage, resizing and cross-origin MP4 and WebVTT playback. It needs a browser with H.264 and AAC support.
+The client checks use browser input and the ordinary game clock. The pad test substitutes virtual controller samples for a physical device, including menu actions. The touch test sends browser touch gestures using Chromium’s debugging protocol. The safe-area test uses that protocol’s inset emulation. For a shorter mouse or touch test, omit `--full` to stop after a successful recovery and reload. The site test also serves a second origin on loopback to exercise framing, blocked storage, resizing and cross-origin MP4 and WebVTT playback. It needs a browser with H.264 and AAC support.
+
+The accessibility check runs axe-core on seven screens at desktop and phone sizes. It also checks the browser's accessible names after the station artwork is inserted. Automated checks cover only part of accessibility. The 3D table requires visual tracking.
 
 ```sh
 export SITE_URL=https://nearbycoder.github.io/were-not-live-yet/
@@ -89,6 +93,12 @@ npm run bundle
 ```
 
 The proof runs the input sequence and keeps representative stills. The full pass writes all 1,440 frames at 30 fps, assembles a 48 kHz stereo mix from the published recordings and exports an H.264/AAC fast-start MP4 with an embedded English subtitle track. The separate WebVTT file supports browser captions. Use `LAB_URL` to point the recording scripts at an alternate lab port. Intermediate files live under `.work/film`.
+
+### Audio and captions
+
+The published MP3s are the source recordings for the game and trailer. Original session reels and unselected takes are private. To prepare a replacement recording, run `node tools/master.mjs my-take.wav disaster 0 3.2` with the clip name and start and end times in seconds. Listen to the result under `.work/masters/` before copying it to `public/audio/`. Update [the script](../src/dialogue.js) if the line or duration changes.
+
+[Per-clip trims](../art/headroom.json) reserve room for MP3 peaks. [The recut](../film/mix.mjs) compensates at the fader before limiting the combined mix. The media test measures true peaks after decoding every MP3 and the movie, checks the two caption tracks against each other and the script, and limits each cue to 20 characters per second.
 
 [The shot list](../film/desk.mjs) grips, moves and releases gates through the game controls. It checks the successful glove save, all eighteen gates returning after a missed save, and the complete 328-tile broadcast. The trailer cuts between takes, compresses some sequences, punches in on details, hides selected prompts for camera coverage and uses separately edited narration. The gameplay pictures come from the same renderer and simulation used by the public player. The end slate is typeset separately. Hardware and browser rasterization can affect pixel-level results.
 

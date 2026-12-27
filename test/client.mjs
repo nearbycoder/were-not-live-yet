@@ -36,12 +36,68 @@ const waitForText = (sel, exact, timeout = 3000) =>
   page.waitForFunction(([s, v]) => document.querySelector(s)?.textContent === v, [sel, exact], { timeout })
 const text = (s) => page.locator(s).textContent()
 const sleepFrame = (ms) => page.waitForTimeout(ms)
-const key = page.keyboard
+assert.ok(['mouse', 'touch', 'keys', 'pad'].includes(kind))
+const key = kind === 'pad' ? await virtualPad() : page.keyboard
 const num = (v) => String(v).padStart(2, '0')
+
+// Replace only the browser's source of controller samples. The stock
+// client still polls once per frame and must see both press and release.
+async function virtualPad() {
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+    const pad = { mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] })
+  })
+  const indices = {
+    Enter: 0,
+    Back: 1,
+    Shift: 2,
+    Escape: 9,
+    ArrowUp: 12,
+    ArrowDown: 13,
+    ArrowLeft: 14,
+    ArrowRight: 15
+  }
+  const set = (name, pressed) =>
+    page.evaluate(
+      ([index, pressed]) => {
+        Object.assign(navigator.getGamepads()[0].buttons[index], { pressed, value: Number(pressed) })
+        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))
+      },
+      [indices[name], pressed]
+    )
+  return {
+    down: (name) => set(name, true),
+    up: (name) => set(name, false),
+    async press(name) {
+      await set(name, true)
+      await set(name, false)
+    }
+  }
+}
 
 async function playKeys() {
   await key.press('Enter')
   await page.locator('#topline').waitFor()
+  if (kind === 'pad') {
+    await key.press('Escape')
+    await page.locator('#modal[data-panel=pause]').waitFor()
+    await key.press('ArrowDown')
+    await key.press('ArrowDown')
+    await key.press('Enter')
+    await page.locator('#modal[data-panel=settings]').waitFor()
+    await key.press('Enter')
+    assert.equal(await page.locator('[data-toggle=muted]').getAttribute('aria-pressed'), 'true')
+    await key.press('Enter')
+    await key.press('ArrowDown')
+    await key.press('ArrowLeft')
+    assert.equal(await page.locator('[data-setting=music]').inputValue(), '55')
+    await key.press('ArrowRight')
+    await key.press('Back')
+    await key.press('Enter')
+    await page.locator('#modal').waitFor({ state: 'hidden' })
+    console.log('Virtual gamepad navigated pause, mute, mixer, back and resume')
+  }
   await sleepFrame(480)
   for (let i = 0; i < 18; i++) {
     await key.down('Enter')
@@ -298,7 +354,7 @@ try {
     })
   }
   await snap('title')
-  if (kind === 'keys') await playKeys()
+  if (kind === 'keys' || kind === 'pad') await playKeys()
   else await playPointer(bytes)
   assert.deepEqual(errors, [])
   console.log(engine, kind, 'WASM SHA-256', digest(bytes))

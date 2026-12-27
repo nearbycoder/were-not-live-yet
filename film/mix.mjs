@@ -18,6 +18,9 @@ const voices = [
   [27.16, 'gold']
 ]
 const cache = new Map()
+// Match the original cut's fader positions when mixing from the quieter
+// standalone encodes. The movie has its own true peak limiter.
+const headroom = JSON.parse(readFileSync('art/headroom.json', 'utf8'))
 const db = (n) => 10 ** (n / 20)
 const clamp = (t) => Math.max(0, Math.min(1, t))
 const ffmpeg = (...args) => {
@@ -55,7 +58,7 @@ function duck(t) {
 }
 function put(name, at, gain = 0, speed = 1, pan = 0, curve = null, until = seconds) {
   const data = stem(name)
-  const trim = db(gain)
+  const trim = db(gain + (headroom[name] || 0))
   const l = Math.sqrt(1 - pan),
     r = Math.sqrt(1 + pan)
   const start = Math.round(at * rate),

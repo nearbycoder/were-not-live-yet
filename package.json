@@ -22,7 +22,8 @@
     "format": "prettier --write src tools film test public",
     "test:format": "prettier --check src tools film test public",
     "test:media": "node test/media.mjs",
-    "test:release": "node test/release.mjs"
+    "test:release": "node test/release.mjs",
+    "test:a11y": "node test/accessibility.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "6.0.1",
@@ -33,6 +34,7 @@
     "three": "0.188.0"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "playwright": "1.66.1",
     "prettier": "3.10.3",

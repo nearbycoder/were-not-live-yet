@@ -46,16 +46,34 @@ const clean = (text) =>
     .trim()
 const text = clean(captions)
 assert.equal(clean(embedded), text)
+const cues = (vtt) =>
+  Array.from(
+    vtt.matchAll(/(?:00:)?00:(\d+\.\d+) --> (?:00:)?00:(\d+\.\d+)\n([\s\S]*?)(?=\n\n|$)/g),
+    ([, a, b, words]) => [+a, +b, words.trim().replace(/\s+/g, ' ')]
+  )
+const cards = cues(captions)
+assert.equal(cards.length, 13)
+assert.deepEqual(cues(embedded), cards, 'MP4 and WebVTT captions must agree, including sound cues')
 assert.equal(
   text,
   ['forty', 'apart', 'count', 'shot', 'ahead', 'lucky', 'gold'].map((k) => lines[k].text).join(' ')
 )
-let last = 0
-for (const [, a, b] of captions.matchAll(/00:00:(\d+\.\d+) --> 00:00:(\d+\.\d+)/g)) {
-  assert.ok(+a >= last && +b > +a && +b <= 48)
-  last = +b
+let last = 0,
+  fastest = 0
+for (const [a, b, words] of cards) {
+  assert.ok(a >= last && b > a && b <= 48)
+  const cps = Array.from(words).length / (b - a)
+  assert.ok(cps <= 20, 'Caption at ' + a + 's reads at ' + cps.toFixed(1) + ' characters per second')
+  fastest = Math.max(fastest, cps)
+  last = b
 }
 assert.ok(last > 47)
+console.log(
+  cards.length,
+  'matching caption cues. Fastest reads at',
+  fastest.toFixed(2),
+  'characters per second.'
+)
 const log = spawnSync(
   'ffmpeg',
   [
@@ -106,6 +124,7 @@ assert.deepEqual(
   files.filter((n) => !n.startsWith('.')).sort(),
   [...Object.keys(lines), ...effects].map((n) => n + '.mp3').sort()
 )
+let highest = -Infinity
 for (const name of files.filter((n) => n.endsWith('.mp3'))) {
   const clip = probe('public/audio/' + name)
   const k = name.slice(0, -4)
@@ -114,7 +133,29 @@ for (const name of files.filter((n) => n.endsWith('.mp3'))) {
   assert.ok(+clip.format.duration > 0.015)
   if (lines[k]) assert.ok(Math.abs(lines[k].seconds - clip.format.duration) < 0.13, k)
   for (const tag of Object.keys(clip.format.tags || {})) assert.equal(tag, 'encoder')
+  const meter = spawnSync(
+    'ffmpeg',
+    [
+      '-nostdin',
+      '-hide_banner',
+      '-nostats',
+      '-xerror',
+      '-i',
+      'public/audio/' + name,
+      '-af',
+      'ebur128=peak=true:framelog=verbose',
+      '-f',
+      'null',
+      '-'
+    ],
+    { encoding: 'utf8' }
+  )
+  assert.equal(meter.status, 0, name)
+  const truePeak = Number(meter.stderr.match(/Peak:\s+(-?[0-9.]+) dBFS/)?.[1])
+  assert.ok(truePeak <= -1, name + ' has a decoded true peak of ' + truePeak + ' dBTP')
+  highest = Math.max(highest, truePeak)
 }
+console.log('Highest decoded MP3 true peak', highest, 'dBTP.')
 for (const [name, w, h] of [
   ['social.jpg', 1200, 630],
   ['cover.jpg', 1600, 900],
