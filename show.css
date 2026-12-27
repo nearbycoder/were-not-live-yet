@@ -1025,6 +1025,14 @@ body:has(dialog[open]) {
   letter-spacing: 0.07em;
 }
 
+footer .notes {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+footer .coffee {
+  min-height: 40px;
+  white-space: nowrap;
+}
 @media (min-width: 1700px) {
   .hero .wrap {
     min-height: clamp(955px, 51.6vw, 1350px);
