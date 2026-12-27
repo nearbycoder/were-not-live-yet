@@ -2,7 +2,7 @@
 
 [![We’re Not Live Yet. A red tile leans as a pair of tweezers lifts a striped safety gate.](public/media/cover.jpg)](https://nearbycoder.github.io/were-not-live-yet/play/)
 
-**[Play in your browser](https://nearbycoder.github.io/were-not-live-yet/play/) · [Show page](https://nearbycoder.github.io/were-not-live-yet/) · [Watch the trailer](https://nearbycoder.github.io/were-not-live-yet/#trailer) · [MP4](https://nearbycoder.github.io/were-not-live-yet/media/trailer.mp4) · [Captions](public/media/trailer.en.vtt)**
+**[Play in your browser](https://nearbycoder.github.io/were-not-live-yet/play/) · [Show page](https://nearbycoder.github.io/were-not-live-yet/) · [Watch the trailer](https://nearbycoder.github.io/were-not-live-yet/#trailer) · [720p stream](https://nearbycoder.github.io/were-not-live-yet/media/trailer-720.mp4) · [Original 1080p MP4](https://nearbycoder.github.io/were-not-live-yet/media/trailer.mp4) · [Captions](public/media/trailer.en.vtt)**
 
 For forty years, Vera Bell has put this town on television. Tonight is Channel 18’s last broadcast. The crew has rebuilt the city with 328 dominoes, the phones have been cut, and you’re the last pair of steady hands in the building.
 

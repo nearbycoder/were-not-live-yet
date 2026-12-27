@@ -74,12 +74,20 @@ async function channel() {
   }
 }
 await Promise.all([channel(), channel(), channel(), channel()])
-for (const file of ['media/trailer.mp4', 'audio/disaster.mp3']) {
-  const partial = await req(file, { Range: 'bytes=0-255' })
-  assert.equal(partial.status, 206, file + ' byte range')
-  assert.match(partial.headers.get('content-range'), /^bytes 0-255\//)
-  const data = Buffer.from(await partial.arrayBuffer())
-  assert.deepEqual(data, (await readFile(root + '/' + file)).subarray(0, 256))
+for (const file of ['media/trailer.mp4', 'media/trailer-720.mp4', 'audio/disaster.mp3']) {
+  const local = await readFile(root + '/' + file)
+  for (const start of [0, Math.floor(local.length * 0.73), local.length - 256]) {
+    const end = start + 255
+    const partial = await req(file, { Range: 'bytes=' + start + '-' + end })
+    assert.equal(partial.status, 206, file + ' byte range')
+    assert.equal(partial.headers.get('content-range'), 'bytes ' + start + '-' + end + '/' + local.length)
+    assert.ok(
+      ['*', client].includes(partial.headers.get('access-control-allow-origin')),
+      file + ' range CORS'
+    )
+    const data = Buffer.from(await partial.arrayBuffer())
+    assert.deepEqual(data, local.subarray(start, end + 1))
+  }
 }
 console.log(
   total + ' files match ' + base.href + ' byte for byte (' + sent + ' bytes). CORS and media ranges passed.'

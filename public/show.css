@@ -1391,12 +1391,15 @@ body:has(dialog[open]) {
     height: 14px;
   }
   .options {
-    gap: 8px 13px;
+    gap: 8px clamp(8px, 2.4vw, 13px);
+    padding-inline: 0;
     margin-top: 3px;
   }
   .options summary,
   .options a {
     font-size: 16px;
+    letter-spacing: 0.035em;
+    gap: 4px;
   }
   .tour-head h2 {
     font-size: clamp(48px, 12vw, 64px);

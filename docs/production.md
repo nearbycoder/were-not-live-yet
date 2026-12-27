@@ -55,6 +55,7 @@ Start `npm run dev` after a build. Run these checks in another terminal. For a d
 ```sh
 npm run test:release
 CHROME_CHANNEL=chrome npm run test:site
+CHROME_CHANNEL=chrome npm run test:stream
 CHROME_CHANNEL=chrome npm run test:a11y
 CHROME_CHANNEL=chrome npm run test:safe
 CHROME_CHANNEL=chrome npm run test:client -- keys
@@ -74,6 +75,24 @@ npm run test:release
 ```
 
 The release check compares the served bytes with `dist/`, including all recordings, downloadable media, fonts, scripts and licenses. It checks the media CORS headers and real HTTP byte ranges. The WASM tests accept the deployed module directly.
+
+## Trailer for the web
+
+**Watch trailer** and the button on the monitor play [the 720p edition](../public/media/trailer-720.mp4). After playback starts, the browser provides playback, seeking, volume, captions and full screen. The **Original 1080p** link downloads [the production master](../public/media/trailer.mp4). Both editions run for 48 seconds at 30 fps with the same stereo AAC and embedded English subtitles.
+
+To rebuild only the web edition from the checked-in master, install FFmpeg with libx264 and ffprobe. Run the following commands from the project root after `npm ci`.
+
+```sh
+npm run film:web
+npm run test:media
+npm run bundle
+```
+
+[The encoder](../film/web.sh) scales to 1280×720 with Lanczos and makes two passes with a single x264 encoding thread. The 2,300 kbps target, 2,440 kbps buffer fill rate and 410 kbit buffer keep the busiest rolling second near 2.8 Mbps. The encoder writes H.264 High 3.1, 4:2:0 video with a maximum 60-frame keyframe interval and places the MP4 index at the front. It copies the audio and subtitle packets directly. The media test checks those packets against the master, compares both subtitle tracks with [the WebVTT file](../public/media/trailer.en.vtt), decodes both editions and measures keyframe gaps and rolling bitrate.
+
+The show page selects the external English captions once on first playback, disabling other showing tracks. Viewers can then switch captions off or back on without a resume overriding their choice. The site tests check for one active cue during the glove rescue and play both movies in a separate origin.
+
+[The stream test](../test/stream.mjs) runs Chrome with a fresh mobile viewport, the cache disabled, a 512 KiB/s downlink and 90 ms latency. The first pass plays through the entire movie with sound and counts buffering waits and visible caption cues. A second fresh context seeks past the buffered portion into the finale, then back to the glove rescue. It checks HTTP range requests, pause, resume, mute and caption changes. Use `SITE_URL` to select a public deployment or start `npm run dev` for a local test.
 
 ## Recut the trailer
 

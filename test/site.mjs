@@ -31,7 +31,7 @@ async function open(width, height, touch = false) {
   return p
 }
 const capture = (name) => p.screenshot({ path: results + name + '.jpg', quality: 91 })
-async function playback(selector = 'video') {
+async function playback(selector = 'video', original = false) {
   const media = p.locator(selector)
   await p.waitForFunction(
     (sel) => {
@@ -42,6 +42,8 @@ async function playback(selector = 'video') {
     { timeout: 30000 }
   )
   const state = await media.evaluate((v) => ({
+    url: v.currentSrc,
+    controls: v.controls,
     error: v.error?.message,
     w: v.videoWidth,
     h: v.videoHeight,
@@ -59,8 +61,10 @@ async function playback(selector = 'video') {
   }))
   console.log('Video', state)
   assert.equal(state.error, undefined)
-  assert.equal(state.w, 1920)
-  assert.equal(state.h, 1080)
+  assert.equal(state.url, address(original ? 'media/trailer.mp4' : 'media/trailer-720.mp4'))
+  assert.equal(state.controls, true)
+  assert.equal(state.w, original ? 1920 : 1280)
+  assert.equal(state.h, original ? 1080 : 720)
   assert.ok(Math.abs(state.seconds - 48) < 0.1)
   assert.equal(state.muted, false)
   assert.equal(state.paused, false)
@@ -81,8 +85,9 @@ async function playback(selector = 'video') {
       .filter((t) => t.mode === 'showing')
       .flatMap((t) => Array.from(t.activeCues ?? [], (c) => c.text))
   )
-  assert.equal(captions.filter((c) => c?.includes('glove')).length, 1, JSON.stringify(captions))
-  await capture('trailer')
+  assert.equal(captions.length, 1, 'Only one active caption should be displayed')
+  assert.match(captions[0], /glove/)
+  await capture(selector === '#film' ? 'trailer-' + p.viewportSize().width : 'embed-' + state.h)
   await media.evaluate((v) => {
     v.currentTime = 46.75
   })
@@ -108,6 +113,20 @@ async function show(width, height, touch) {
     }
   })
   assert.deepEqual(layout, { overflow: false, off: false, buttons: [], bad: [] })
+  const download = page.locator('.options a[download][href$=".mp4"]')
+  assert.equal(await download.evaluate((a) => a.href), address('media/trailer.mp4'))
+  assert.match(await download.textContent(), /Original 1080p/)
+  assert.equal(
+    await page.locator('.options a[href$=".vtt"]').evaluate((a) => a.href),
+    address('media/trailer.en.vtt')
+  )
+  const rows = await page
+    .locator('.options summary, .options a')
+    .evaluateAll((links) => links.map((a) => a.getBoundingClientRect().top))
+  assert.ok(
+    Math.max(...rows) - Math.min(...rows) < 6,
+    'Trailer actions should fit on a single line at ' + width
+  )
   await capture(width + '-hero')
   await click('#ident')
   await click('#step-in')
@@ -121,7 +140,7 @@ async function show(width, height, touch) {
   assert.match(await page.textContent('#clip-cc'), /beautiful disaster/)
   if (width === 1440 || width === 390) {
     await click(width === 390 ? '#roll' : '#watch')
-    await playback()
+    await playback('#film')
     assert.ok(await page.locator('#outtake').evaluate((a) => a.paused))
   } else await click('#mic')
   await click('summary')
@@ -168,7 +187,7 @@ async function embedded() {
   const html = `<!doctype html>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <iframe title="Game" allow="gamepad" src="${address('play/')}" width="960" height="540"></iframe>
-    <video width="720" height="405" controls crossorigin="anonymous" preload="none" src="${address('media/trailer.mp4')}">
+    <video width="720" height="405" controls crossorigin="anonymous" preload="none" src="${address('media/trailer-720.mp4')}">
       <track default kind="captions" src="${address('media/trailer.en.vtt')}" srclang="en">
     </video><button onclick="const v=document.querySelector('video');v.addEventListener('playing',()=>v.querySelector('track').track.mode='showing',{once:true});v.play()">Play trailer</button>
     `
@@ -224,6 +243,11 @@ async function embedded() {
   await page.click('button')
   await page.locator('video').scrollIntoViewIfNeeded()
   await playback()
+  await page.locator('video').evaluate((v, url) => {
+    v.src = url
+  }, address('media/trailer.mp4'))
+  await page.click('button')
+  await playback('video', true)
   assert.deepEqual(errors, [])
   console.log('Framed keyboard, focus, touch, blocked storage, resize and cross-origin video passed')
   await page.close()

@@ -14,7 +14,10 @@ published=$(git ls-remote origin refs/heads/main | cut -f1)
 npm run bundle
 npm test
 [ -z "$(git status --porcelain)" ] || { echo 'Review and commit local changes before publishing.' >&2; exit 1; }
-[ -f dist/.nojekyll ] && [ -s dist/play/studio.wasm ] && [ -s dist/media/trailer.mp4 ] || exit 1
+for file in play/studio.wasm media/trailer.mp4 media/trailer-720.mp4 media/trailer.en.vtt; do
+  [ -s "dist/$file" ] || { echo "Missing $file" >&2; exit 1; }
+done
+[ -f dist/.nojekyll ] || exit 1
 temp=$(mktemp -d)
 trap 'rm -f "$temp/index" "$temp/index.lock"; rmdir "$temp"' EXIT
 tree=$(

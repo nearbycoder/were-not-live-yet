@@ -10,42 +10,131 @@ const probe = (file) =>
 
 const root = 'public/media/'
 const file = root + 'trailer.mp4'
-const trailer = probe(file)
-const movie = await readFile(file)
-const video = trailer.streams.find((s) => s.codec_type === 'video')
-const audio = trailer.streams.find((s) => s.codec_type === 'audio')
-const subs = trailer.streams.find((s) => s.codec_type === 'subtitle')
-assert.deepEqual(
-  [video.codec_name, video.width, video.height, video.pix_fmt, video.r_frame_rate, +video.nb_frames],
-  ['h264', 1920, 1080, 'yuv420p', '30/1', 1440]
-)
-assert.deepEqual([audio.codec_name, +audio.sample_rate, audio.channels], ['aac', 48000, 2])
-assert.deepEqual([subs.codec_name, subs.tags.language], ['mov_text', 'eng'])
-for (const s of [video, audio]) assert.ok(Math.abs(+s.duration - 48) < 0.04)
-assert.ok(
-  movie.indexOf('moov') > 0 && movie.indexOf('moov') < movie.indexOf('mdat'),
-  'moov atom must precede media data'
-)
+const web = root + 'trailer-720.mp4'
 const captions = await readFile(root + 'trailer.en.vtt', 'utf8')
-const embedded = ff('ffmpeg', [
+
+async function checkFilm(path, width, height) {
+  const { streams } = probe(path)
+  const movie = await readFile(path)
+  const [video, audio, subs] = streams
+  assert.equal(streams.length, 3)
+  assert.deepEqual(
+    [video.codec_name, video.width, video.height, video.pix_fmt, video.avg_frame_rate, +video.nb_frames],
+    ['h264', width, height, 'yuv420p', '30/1', 1440]
+  )
+  assert.deepEqual([audio.codec_name, +audio.sample_rate, audio.channel_layout], ['aac', 48000, 'stereo'])
+  assert.deepEqual([subs.codec_name, subs.tags.language, subs.disposition.forced], ['mov_text', 'eng', 0])
+  for (const s of [video, audio]) {
+    assert.ok(Math.abs(+s.duration - 48) < 0.04)
+    assert.equal(+s.start_time, 0)
+  }
+  assert.ok(movie.indexOf('moov') > 0 && movie.indexOf('moov') < movie.indexOf('mdat'), 'fast start')
+  const embedded = ff('ffmpeg', [
+    '-nostdin',
+    '-v',
+    'error',
+    '-i',
+    path,
+    '-map',
+    '0:s:0',
+    '-f',
+    'webvtt',
+    'pipe:1'
+  ])
+  const hashes = ff('ffmpeg', [
+    '-nostdin',
+    '-v',
+    'error',
+    '-i',
+    path,
+    '-map',
+    '0:a:0',
+    '-map',
+    '0:s:0',
+    '-c',
+    'copy',
+    '-f',
+    'streamhash',
+    '-hash',
+    'sha256',
+    'pipe:1'
+  ])
+    .split('\n')
+    .filter((line) => /^[01],/.test(line))
+  assert.equal(hashes.length, 2)
+  return { video, embedded, hashes }
+}
+const master = await checkFilm(file, 1920, 1080)
+const stream = await checkFilm(web, 1280, 720)
+assert.deepEqual(stream.hashes, master.hashes, 'AAC and MOV text packets must be stream copies')
+assert.equal(stream.embedded, master.embedded, 'subtitle timings must be identical')
+assert.ok(+stream.video.bit_rate >= 2000000 && +stream.video.bit_rate <= 2400000)
+const { packets } = JSON.parse(
+  ff('ffprobe', [
+    '-v',
+    'error',
+    '-select_streams',
+    'v:0',
+    '-show_packets',
+    '-show_entries',
+    'packet=pts_time,size,flags',
+    '-of',
+    'json',
+    web
+  ])
+)
+// Measure every consecutive second, including bursts that straddle integer timestamps.
+function rollingPeak(frames) {
+  let sum = 0,
+    peak = 0
+  for (const [i, frame] of frames.entries()) {
+    sum += Number(frame.size)
+    if (i >= 30) sum -= Number(frames[i - 30].size)
+    peak = Math.max(peak, sum * 8)
+  }
+  return peak
+}
+const networkPeak = rollingPeak(packets)
+packets.sort((a, b) => Number(a.pts_time) - Number(b.pts_time))
+assert.equal(packets.length, 1440)
+assert.ok(packets[0].flags.includes('K'))
+let key = 0
+for (const [i, frame] of packets.entries()) {
+  assert.ok(Math.abs(+frame.pts_time - i / 30) < 0.00001, 'native frame timing')
+  if (frame.flags.includes('K')) key = i
+  assert.ok(i - key < 60, 'over two seconds between keyframes')
+}
+const peakRate = Math.max(networkPeak, rollingPeak(packets))
+assert.ok(peakRate <= 2850000, 'web stream exceeds rolling peak budget')
+ff('ffmpeg', [
   '-nostdin',
+  '-xerror',
   '-v',
   'error',
   '-i',
-  file,
+  web,
   '-map',
-  '0:s:0',
+  '0:v',
+  '-map',
+  '0:a',
   '-f',
-  'webvtt',
-  'pipe:1'
+  'null',
+  '-'
 ])
+console.log(
+  '720p stream decoded.',
+  stream.video.bit_rate,
+  'bps average,',
+  peakRate,
+  'bps peak, audio and subtitles preserved.'
+)
 const clean = (text) =>
   text
     .replace(/WEBVTT|\[.*?\]|[0-9:.]+ --> [0-9:.]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 const text = clean(captions)
-assert.equal(clean(embedded), text)
+assert.equal(clean(master.embedded), text)
 const cues = (vtt) =>
   Array.from(
     vtt.matchAll(/(?:00:)?00:(\d+\.\d+) --> (?:00:)?00:(\d+\.\d+)\n([\s\S]*?)(?=\n\n|$)/g),
@@ -53,7 +142,7 @@ const cues = (vtt) =>
   )
 const cards = cues(captions)
 assert.equal(cards.length, 13)
-assert.deepEqual(cues(embedded), cards, 'MP4 and WebVTT captions must agree, including sound cues')
+assert.deepEqual(cues(master.embedded), cards, 'MP4 and WebVTT captions must agree, including sound cues')
 assert.equal(
   text,
   ['forty', 'apart', 'count', 'shot', 'ahead', 'lucky', 'gold'].map((k) => lines[k].text).join(' ')
