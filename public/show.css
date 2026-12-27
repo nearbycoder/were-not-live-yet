@@ -640,6 +640,7 @@ h3 {
 #enlarge {
   position: relative;
   display: block;
+  aspect-ratio: 16 / 9;
   background: #0b2021;
   border: 2px solid #051518;
   border-top: 0;

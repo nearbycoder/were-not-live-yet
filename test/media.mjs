@@ -95,6 +95,12 @@ function rollingPeak(frames) {
   return peak
 }
 const networkPeak = rollingPeak(packets)
+// Budget the opening separately so an immediate tap can share the connection
+// with the poster and hero image while those files are still in flight.
+const firstBits = (seconds) =>
+  packets.slice(0, seconds * 30).reduce((bits, p) => bits + Number(p.size) * 8, 0)
+const opening = firstBits(1)
+assert.ok(opening <= 1150000 && firstBits(3) <= 3200000, 'opening exceeds the cold-start budget')
 packets.sort((a, b) => Number(a.pts_time) - Number(b.pts_time))
 assert.equal(packets.length, 1440)
 assert.ok(packets[0].flags.includes('K'))
@@ -125,6 +131,8 @@ console.log(
   '720p stream decoded.',
   stream.video.bit_rate,
   'bps average,',
+  opening,
+  'bits in the opening second,',
   peakRate,
   'bps peak, audio and subtitles preserved.'
 )

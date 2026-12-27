@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 const base = new URL(process.env.SITE_URL || 'http://127.0.0.1:48418/')
 const web = new URL('media/trailer-720.mp4', base).href
 const original = new URL('media/trailer.mp4', base).href
+const still = new URL('media/station.jpg', base).href
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined })
 const connection = {
   offline: false,
@@ -15,7 +16,7 @@ const connection = {
   connectionType: 'cellular4g'
 }
 
-async function open() {
+async function open(direct = false) {
   const page = await browser.newPage({
     viewport: { width: 390, height: 844 },
     isMobile: true,
@@ -27,10 +28,12 @@ async function open() {
   await client.send('Network.setCacheDisabled', { cacheDisabled: true })
   await client.send('Network.emulateNetworkConditions', connection)
   const requests = []
+  let galleryRequested = false
   page.on('request', (req) => {
     if ([web, original].includes(req.url())) requests.push([req.url(), req.headers().range])
+    if (req.url() === still) galleryRequested = true
   })
-  await page.goto(base.href, { waitUntil: 'domcontentloaded' })
+  await page.goto(direct ? new URL('#trailer', base).href : base.href, { waitUntil: 'domcontentloaded' })
   await page.locator('#roll').waitFor()
   const film = page.locator('#film')
   assert.equal(await film.locator('source').evaluate((s) => s.src), web)
@@ -69,10 +72,11 @@ async function open() {
       log.finished = performance.now() - start
     })
   })
-  await page.tap('#watch')
+  await page.tap(direct ? '#roll' : '#watch')
   await page.waitForFunction(() => document.querySelector('#film').currentTime > 0.35, null, {
     timeout: 20000
   })
+  assert.equal(galleryRequested, false, 'An offscreen still competed with the first video frames')
   assert.ok(requests.length && requests.every(([url]) => url === web), 'Only the web edition should stream')
   return { page, film, requests }
 }
@@ -107,7 +111,7 @@ try {
   assert.ok(metrics.transferred > 22000 && metrics.transferred < metrics.finished)
   await page.close()
 
-  const seek = await open()
+  const seek = await open(true)
   const end = await seek.film.evaluate((v) => v.buffered.end(v.buffered.length - 1))
   assert.ok(end < 35, 'Test must seek outside the initial buffer')
   await seek.film.evaluate((v) => {

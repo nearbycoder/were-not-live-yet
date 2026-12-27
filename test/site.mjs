@@ -146,6 +146,15 @@ async function show(width, height, touch) {
   await click('summary')
   await page.locator('details[open] .script').waitFor()
   await click('summary')
+  await page.locator('#enlarge').scrollIntoViewIfNeeded()
+  await page.locator('#shot').waitFor()
+  // Firefox can expose the newly visible element before it selects its lazy source.
+  await page.waitForFunction(() => document.querySelector('#shot').naturalWidth > 0)
+  const firstStill = await page.locator('#shot').evaluate(async (img) => {
+    await img.decode()
+    return img.currentSrc
+  })
+  assert.equal(firstStill, address('media/station.jpg'))
   await click('[data-cam="river"]')
   await click('#enlarge')
   await page.locator('#lightbox[open]').waitFor()
@@ -179,6 +188,17 @@ async function show(width, height, touch) {
   assert.equal(page.url(), site.href)
   assert.deepEqual(errors, [])
   console.log('Site and interactions passed', engine, width, height)
+  await page.close()
+}
+
+async function withoutScripts() {
+  const page = await b.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+  await page.goto(site.href)
+  const still = page.locator('#enlarge img:visible')
+  assert.equal(await still.count(), 1)
+  assert.equal(await still.evaluate((img) => img.naturalWidth), 1920)
+  assert.equal(await page.locator('#film').evaluate((v) => v.controls), true)
+  assert.equal(await page.locator('#film source').evaluate((s) => s.src), address('media/trailer-720.mp4'))
   await page.close()
 }
 
@@ -254,7 +274,8 @@ async function embedded() {
 }
 
 try {
-  if (!process.argv.includes('--embed'))
+  if (!process.argv.includes('--embed')) {
+    await withoutScripts()
     for (const [w, h] of [
       [1440, 900],
       [390, 844],
@@ -264,6 +285,7 @@ try {
       [768, 1024]
     ])
       await show(w, h, w < 1000)
+  }
   await embedded()
 } catch (e) {
   console.error(errors)

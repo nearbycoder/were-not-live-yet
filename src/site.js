@@ -98,6 +98,20 @@ const scenes = [
   }
 ]
 const cameras = Array.from(document.querySelectorAll('[data-cam]'))
+// Native lazy loading can request the gallery during the first second of
+// playback. Reserve the space and reveal the still as it approaches the screen.
+const shot = $('shot')
+if ('IntersectionObserver' in window) {
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      shot.hidden = false
+      near.disconnect()
+    },
+    { rootMargin: '80px' }
+  )
+  near.observe($('enlarge'))
+} else shot.hidden = false
 let view = 0
 function select(index) {
   view = (index + scenes.length) % scenes.length
@@ -105,8 +119,9 @@ function select(index) {
     file = 'media/' + s.id + '.jpg'
   for (const el of cameras) el.setAttribute('aria-pressed', el.dataset.cam === s.id)
   $('enlarge').href = file
-  $('shot').src = file
-  $('shot').alt = s.desc
+  shot.src = file
+  shot.alt = s.desc
+  shot.hidden = false
   $('venue').textContent = s.title
   $('tip').textContent = s.detail
   if ($('lightbox').open) enlarge()
