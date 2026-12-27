@@ -1513,8 +1513,8 @@ body[data-scene='title'] .lens {
   .brand {
     font-size: 12px;
   }
-  #title-foot span {
-    font-size: 0;
+  #title-foot #best {
+    display: none;
   }
   #title-foot a {
     font-size: 12px;
@@ -1766,4 +1766,31 @@ body[data-scene='play'].broadcasting #caption {
 #tour:hover .brand,
 #tour:focus-visible .brand {
   color: var(--warm);
+}
+.title-links {
+  display: flex;
+  align-items: center;
+  gap: clamp(15px, 2vw, 30px);
+}
+@media (max-width: 630px) {
+  #title-foot {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 1px;
+  }
+  #title-foot #best {
+    max-width: none;
+    width: 100%;
+    text-align: center;
+  }
+  .title-links {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (min-height: 525px) and (max-width: 630px) and (max-aspect-ratio: 9/10) {
+  #title,
+  #title:has(#fresh:not([hidden])) {
+    padding-bottom: calc(var(--foot) + max(57px, 7vh));
+  }
 }
