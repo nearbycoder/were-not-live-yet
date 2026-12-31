@@ -31,7 +31,7 @@ npm run test:media
 npm run test:format
 ```
 
-The native tests require Blood 0.0.24. Set `XDG_CACHE_HOME` to an empty directory outside the checkout to exercise the compiler without the local build cache. The JS tests instantiate the actual WASM with no imports and replay hand movements. A small fork checks order-dependent loss. One full-size test waits a second, then holds a glove at station slot two. It preserves 91 of the 109 tiles that would have fallen. A second run lifts the finger too early.
+The native tests require Blood 0.0.28. Set `XDG_CACHE_HOME` to an empty directory outside the checkout to exercise the compiler without the local build cache. The JS tests instantiate the actual WASM with no imports and replay hand movements. A small fork checks order-dependent loss. One full-size test waits a second, then holds a glove at station slot two. It preserves 91 of the 109 tiles that would have fallen. A second run lifts the finger too early.
 
 ### In-engine acceptance tests
 

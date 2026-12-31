@@ -1,6 +1,6 @@
 Package {
     name: "studio"
-    toolchain: "0.0.24"
+    toolchain: "0.0.28"
     caps: []
     ffi: Ffi {
         symbols: ["studio_*"]

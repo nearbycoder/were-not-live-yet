@@ -49,7 +49,7 @@ Open [the local show page](http://127.0.0.1:48418/) or [the game](http://127.0.0
 
 ## Rebuild the simulation
 
-Install [Blood](https://blood-lang.org/) **0.0.24**, Clang and `wasm-ld`. [The package](sim/package.blood) pins the compiler. [The wrapper](tools/blood.sh) looks for `~/.blood/toolchains/v0.0.24/blood` and then `blood` on PATH. Set `BLOOD_BIN`, `BLOOD_CC` and `BLOOD_WASM_LD` to override their locations. The release was built using LLVM and LLD 22. The wrapper runs offline with a per-checkout cache and automatic toolchain switching off.
+Install [Blood](https://blood-lang.org/) **0.0.28**, Clang and `wasm-ld`. [The package](sim/package.blood) pins the compiler. [The wrapper](tools/blood.sh) looks for `~/.blood/toolchains/v0.0.28/blood` and then `blood` on PATH. Set `BLOOD_BIN`, `BLOOD_CC` and `BLOOD_WASM_LD` to override their locations. The checked-in module was built using LLVM and LLD 21.1.8. The wrapper runs offline with a per-checkout cache and automatic toolchain switching off.
 
 ```sh
 npm run test:sim
